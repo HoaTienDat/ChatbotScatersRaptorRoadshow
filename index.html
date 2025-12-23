@@ -1,0 +1,2231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>SCATERS – The Raptor Roadshow | Messenger Assistant</title>
+    <meta
+      name="description"
+      content="Messenger-style event assistant for SCATERS – The Raptor Roadshow (UK ROADSHOW 2026)."
+    />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Teko:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --color-pink: #ff00cc;
+        --color-cyan: #00ffff;
+        --color-yellow: #ffee00;
+        --color-purple: #512bd4;
+        --color-red-marker: #ff004c;
+
+        --bg-dark-deep: #0a0a12;
+        --bg-dark-mid: rgba(20, 20, 32, 0.6);
+
+        --text-light: #ffffff;
+        --text-muted-light: #b0b0c0;
+        --text-dark: #111111;
+
+        --radius: 18px;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+        --line: rgba(255, 255, 255, 0.12);
+
+        --assistantBubble: rgba(255, 255, 255, 0.92);
+        --assistantBorder: rgba(255, 255, 255, 0.12);
+
+        --userBubble: linear-gradient(90deg, var(--color-purple), var(--color-pink));
+        --userBorder: rgba(255, 0, 204, 0.65);
+
+        --btnBg: rgba(255, 255, 255, 0.08);
+        --btnBorder: rgba(255, 255, 255, 0.22);
+
+        --font-body: "Montserrat", ui-sans-serif, system-ui, -apple-system,
+          Segoe UI, Roboto, Helvetica, Arial;
+        --font-head: "Teko", ui-sans-serif, system-ui, -apple-system, Segoe UI,
+          Roboto, Helvetica, Arial;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+      }
+
+      html {
+        overflow-x: hidden;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        background: transparent;
+        color: var(--text-light);
+        overflow: hidden;
+      }
+
+      ::-webkit-scrollbar {
+        width: 0px;
+        height: 0px;
+        background: transparent;
+      }
+
+      .bgPattern {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-color: var(--bg-dark-deep);
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.07'/%3E%3C/svg%3E"),
+          linear-gradient(rgba(10, 10, 18, 0.45), rgba(20, 20, 32, 0.65)),
+          url("https://res.cloudinary.com/dsohyqk0i/image/upload/v1765787702/Background_gm1cug.jpg");
+        background-size: auto, auto, cover;
+        background-repeat: repeat, no-repeat, no-repeat;
+        background-position: center center;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+
+      .bgPattern::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: url("https://res.cloudinary.com/dsohyqk0i/image/upload/v1765768715/Raptor_ctkwz2.png");
+        background-repeat: repeat;
+        background-size: 360px auto;
+        background-position: 0 0;
+        opacity: 0.06;
+        filter: blur(0.2px) saturate(0.95);
+        mix-blend-mode: screen;
+      }
+
+      .app {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        padding-top: calc(16px + env(safe-area-inset-top));
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        padding-left: calc(16px + env(safe-area-inset-left));
+        padding-right: calc(16px + env(safe-area-inset-right));
+        transform: translateY(calc(var(--kbLift, 0px) * -1));
+        transition: transform 140ms ease-out;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+      }
+
+      .chatShell {
+        width: min(980px, 100%);
+        height: min(92vh, 920px);
+        display: flex;
+        flex-direction: column;
+        border-radius: var(--radius);
+        overflow: hidden;
+        min-height: 0;
+        position: relative;
+        background: rgba(10, 10, 18, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: var(--shadow), 0 0 0 1px rgba(0, 255, 255, 0.08),
+          0 0 28px rgba(0, 255, 255, 0.08),
+          0 0 44px rgba(255, 0, 204, 0.08);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        touch-action: pan-y pinch-zoom;
+        transform: translateZ(0);
+      }
+
+      .chatHeader {
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: rgba(10, 10, 18, 0.7);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        color: rgba(255, 255, 255, 0.92);
+        flex: 0 0 auto;
+      }
+
+      .chatTitle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .advisorIcon {
+        width: 42px;
+        height: 42px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06),
+          0 0 18px rgba(0, 255, 255, 0.14);
+      }
+
+      .advisorIcon svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.92);
+        stroke-width: 2;
+      }
+
+      .chatTitle h3 {
+        margin: 0;
+        font-family: var(--font-head);
+        font-size: 20px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chatTitle h3 span {
+        color: var(--color-pink);
+        text-shadow: 0 0 12px rgba(255, 0, 204, 0.35);
+      }
+
+      .chatTitle p {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: rgba(176, 176, 192, 0.95);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .headerActions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex: 0 0 auto;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--btnBorder);
+        background: var(--btnBg);
+        color: rgba(255, 255, 255, 0.92);
+        padding: 9px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        transition: transform 0.06s ease, filter 0.18s ease, box-shadow 0.18s ease,
+          border-color 0.18s ease;
+        user-select: none;
+        white-space: nowrap;
+        touch-action: manipulation;
+        text-transform: uppercase;
+      }
+
+      .btn:hover {
+        filter: brightness(1.12);
+        border-color: rgba(0, 255, 255, 0.35);
+        box-shadow: 0 0 0 1px rgba(0, 255, 255, 0.12),
+          0 0 18px rgba(0, 255, 255, 0.18);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .chatBody {
+        flex: 1;
+        padding: 14px 14px 10px;
+        overflow: auto;
+        min-height: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.08),
+          rgba(0, 0, 0, 0.18)
+        );
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y pinch-zoom;
+        scrollbar-gutter: stable;
+        contain: layout paint;
+      }
+
+      .dayDivider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 0 12px;
+        color: rgba(255, 255, 255, 0.58);
+        font-size: 11px;
+        justify-content: center;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+      }
+
+      .dayDivider:before,
+      .dayDivider:after {
+        content: "";
+        height: 1px;
+        background: rgba(255, 255, 255, 0.16);
+        flex: 1;
+        max-width: 220px;
+      }
+
+      .msgRow {
+        display: flex;
+        margin: 9px 0;
+      }
+
+      .msgRow.user {
+        justify-content: flex-end;
+      }
+
+      .msgRow.assistant {
+        justify-content: flex-start;
+      }
+
+      .bubble {
+        max-width: min(640px, 92%);
+        padding: 11px 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        line-height: 1.45;
+        font-size: 13px;
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.22);
+        white-space: pre-wrap;
+        word-break: keep-all;
+        overflow-wrap: normal;
+        hyphens: manual;
+        max-inline-size: 100%;
+      }
+
+      .bubble.breakLongTokens {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .assistant .bubble {
+        background: var(--assistantBubble);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #0f172a;
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18);
+      }
+
+      .user .bubble {
+        background: var(--userBubble);
+        border-color: var(--userBorder);
+        color: #ffffff;
+        box-shadow: 0 14px 26px rgba(0, 0, 0, 0.25),
+          0 0 0 1px rgba(255, 0, 204, 0.18),
+          0 0 26px rgba(255, 0, 204, 0.22),
+          0 0 18px rgba(0, 255, 255, 0.12);
+      }
+
+      .metaLine {
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 11px;
+        display: flex;
+        gap: 8px;
+      }
+
+      .assistant .metaLine {
+        justify-content: flex-start;
+      }
+
+      .user .metaLine {
+        justify-content: flex-end;
+      }
+
+      .typingWrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18);
+        max-width: 220px;
+      }
+
+      .typingDots {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        height: 14px;
+      }
+
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(81, 43, 212, 0.85);
+        box-shadow: 0 0 10px rgba(0, 255, 255, 0.18);
+        animation: blink 1.05s infinite ease-in-out;
+      }
+
+      .dot:nth-child(2) {
+        animation-delay: 0.15s;
+        background: rgba(255, 0, 204, 0.85);
+      }
+
+      .dot:nth-child(3) {
+        animation-delay: 0.3s;
+        background: rgba(0, 255, 255, 0.85);
+      }
+
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.35;
+        }
+        40% {
+          transform: translateY(-2px);
+          opacity: 1;
+        }
+      }
+
+      .quickReplies {
+        padding: 8px 14px 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.24);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        min-height: 56px;
+        flex: 0 0 auto;
+      }
+
+      .pill {
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.08);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        color: rgba(255, 255, 255, 0.92);
+        cursor: pointer;
+        user-select: none;
+        transform: translateY(0);
+        transition: transform 0.12s ease, filter 0.18s ease,
+          box-shadow 0.18s ease, border-color 0.18s ease,
+          background 0.18s ease;
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18);
+        position: relative;
+        overflow: hidden;
+        white-space: nowrap;
+        flex: 0 0 auto;
+        touch-action: manipulation;
+      }
+
+      .pill::before {
+        content: "";
+        position: absolute;
+        top: -40%;
+        left: -30%;
+        width: 60%;
+        height: 180%;
+        transform: rotate(22deg) translateX(-120%);
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.22),
+          transparent
+        );
+        transition: transform 0.45s ease;
+        pointer-events: none;
+      }
+
+      .pill:hover::before {
+        transform: rotate(22deg) translateX(220%);
+      }
+
+      .pill:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.15);
+        border-color: rgba(0, 255, 255, 0.38);
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.22),
+          0 0 0 1px rgba(0, 255, 255, 0.14),
+          0 0 22px rgba(0, 255, 255, 0.18);
+      }
+
+      .pill:active {
+        transform: translateY(0);
+        filter: brightness(1.05);
+      }
+
+      .composer {
+        padding: 12px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+        background: rgba(0, 0, 0, 0.24);
+        flex: 0 0 auto;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      }
+
+      .composer textarea {
+        width: 100%;
+        resize: none;
+        min-height: 42px;
+        max-height: 140px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.92);
+        padding: 10px 12px;
+        outline: none;
+        font-size: 13px;
+        line-height: 1.35;
+        touch-action: manipulation;
+      }
+
+      .composer textarea:focus {
+        border-color: rgba(255, 0, 204, 0.45);
+        box-shadow: 0 0 0 1px rgba(255, 0, 204, 0.18),
+          0 0 18px rgba(255, 0, 204, 0.18);
+      }
+
+      .composer textarea::placeholder {
+        color: rgba(176, 176, 192, 0.95);
+        opacity: 0.8;
+      }
+
+      .sendBtn {
+        flex: 0 0 auto;
+        min-height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 0;
+        background: linear-gradient(90deg, var(--color-purple), var(--color-pink));
+        color: rgba(255, 255, 255, 0.98);
+        cursor: pointer;
+        font-weight: 900;
+        font-size: 12px;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        transition: transform 0.08s ease, filter 0.18s ease,
+          box-shadow 0.18s ease;
+        user-select: none;
+        box-shadow: 0 14px 26px rgba(0, 0, 0, 0.24),
+          0 0 26px rgba(255, 0, 204, 0.22);
+        white-space: nowrap;
+        touch-action: manipulation;
+      }
+
+      .sendBtn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.1);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.26),
+          0 0 34px rgba(255, 0, 204, 0.28),
+          0 0 18px rgba(0, 255, 255, 0.12);
+      }
+
+      .sendBtn:active {
+        transform: translateY(1px);
+        filter: brightness(1.02);
+      }
+
+      .scrollLatest {
+        position: absolute;
+        right: 16px;
+        bottom: 132px;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(0, 0, 0, 0.55);
+        color: rgba(255, 255, 255, 0.92);
+        cursor: pointer;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.28),
+          0 0 22px rgba(0, 255, 255, 0.14);
+        user-select: none;
+        z-index: 5;
+        will-change: transform, filter;
+        max-width: min(70vw, 260px);
+        touch-action: manipulation;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        font-weight: 800;
+        font-size: 12px;
+      }
+
+      .scrollLatest.show {
+        display: flex;
+      }
+
+      .scrollLatest span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+
+      .scrollLatest svg {
+        width: 16px;
+        height: 16px;
+        stroke: rgba(255, 255, 255, 0.92);
+        fill: none;
+        stroke-width: 2;
+        flex: 0 0 auto;
+      }
+
+      @keyframes nudge {
+        0% {
+          transform: translateY(0);
+        }
+        25% {
+          transform: translateY(-2px);
+        }
+        50% {
+          transform: translateY(1px);
+        }
+        75% {
+          transform: translateY(-1px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes glow {
+        0% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.15);
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
+
+      .scrollLatest.attention {
+        animation: nudge 0.35s ease-in-out 0s 2,
+          glow 0.85s ease-in-out 0s 2;
+        border-color: rgba(0, 255, 255, 0.42);
+      }
+
+      @supports (height: 100dvh) {
+        .chatShell {
+          height: min(92dvh, 920px);
+        }
+      }
+
+      @media (max-width: 920px) {
+        .app {
+          padding: 12px;
+          padding-top: calc(12px + env(safe-area-inset-top));
+          padding-bottom: calc(12px + env(safe-area-inset-bottom));
+        }
+
+        .chatShell {
+          width: 100%;
+        }
+
+        .bubble {
+          max-width: min(600px, 92%);
+        }
+      }
+
+      @media (max-width: 600px) {
+        :root {
+          --radius: 16px;
+        }
+
+        .app {
+          padding: 10px;
+          padding-top: calc(10px + env(safe-area-inset-top));
+          padding-bottom: calc(10px + env(safe-area-inset-bottom));
+          padding-left: calc(10px + env(safe-area-inset-left));
+          padding-right: calc(10px + env(safe-area-inset-right));
+        }
+
+        .chatShell {
+          width: 100%;
+          height: 100%;
+          border-radius: 16px;
+        }
+
+        .chatHeader {
+          padding: 12px 12px;
+          gap: 10px;
+        }
+
+        .advisorIcon {
+          width: 38px;
+          height: 38px;
+          border-radius: 14px;
+        }
+
+        .chatTitle h3 {
+          font-size: 18px;
+        }
+
+        .btn {
+          padding: 9px 10px;
+        }
+
+        .chatBody {
+          padding: 12px 12px 8px;
+        }
+
+        .bubble {
+          max-width: 94%;
+          font-size: 13px;
+        }
+
+        .quickReplies {
+          padding: 8px 10px 10px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          gap: 8px;
+        }
+
+        .composer {
+          padding: 10px 10px;
+          padding-bottom: calc(10px + env(safe-area-inset-bottom));
+          gap: 8px;
+        }
+
+        .composer textarea {
+          min-height: 44px;
+          font-size: 14px;
+        }
+
+        .sendBtn {
+          min-height: 44px;
+          padding: 10px 12px;
+        }
+
+        .scrollLatest {
+          right: 12px;
+          bottom: 132px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .btn {
+          padding: 9px 9px;
+        }
+
+        .headerActions {
+          gap: 6px;
+        }
+
+        .chatTitle p {
+          display: none;
+        }
+
+        .scrollLatest {
+          max-width: 62vw;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="bgPattern" aria-hidden="true"></div>
+
+    <div class="app" id="appRoot">
+      <main class="chatShell" aria-label="Messenger style chat assistant">
+        <div class="chatHeader">
+          <div class="chatTitle">
+            <div class="advisorIcon" aria-hidden="true" title="Advisor">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4Z"
+                />
+                <path d="M4 21c1.2-4.1 4.2-6 8-6s6.8 1.9 8 6" />
+                <path
+                  d="M18.5 8.2c1.6.4 2.8 1.8 2.8 3.6 0 1.6-1 3-2.4 3.5"
+                />
+              </svg>
+            </div>
+            <div style="min-width: 0">
+              <h3>Roadshow Assistant <span>.</span></h3>
+              <p>SCATERS – The Raptor Roadshow • UK 2026</p>
+            </div>
+          </div>
+          <div class="headerActions">
+            <button class="btn" id="helpBtn" type="button">Help</button>
+            <button class="btn" id="resetChatBtn" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div
+          class="chatBody"
+          id="chatBody"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+        ></div>
+
+        <button
+          class="scrollLatest"
+          id="scrollLatestBtn"
+          type="button"
+          title="Scroll to latest"
+        >
+          <span>Scroll to latest</span>
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+
+        <div
+          class="quickReplies"
+          id="quickReplies"
+          aria-label="Quick reply suggestions"
+        ></div>
+
+        <div class="composer">
+          <textarea
+            id="composer"
+            rows="1"
+            placeholder="Type..."
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="sentences"
+            spellcheck="false"
+          ></textarea>
+          <button class="sendBtn" id="sendBtn" type="button">Send</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function viewportSync() {
+        const root = document.documentElement;
+        const bg = document.querySelector(".bgPattern");
+
+        function setLift(px) {
+          const v = Math.max(0, Math.round(px));
+          root.style.setProperty("--kbLift", v + "px");
+        }
+
+        function update() {
+          if (!window.visualViewport) {
+            setLift(0);
+            return;
+          }
+
+          const vv = window.visualViewport;
+
+          const keyboard = Math.max(
+            0,
+            window.innerHeight - vv.height - vv.offsetTop
+          );
+          setLift(keyboard);
+
+          const s = vv.scale || 1;
+          const inv = 1 / s;
+          const x = vv.offsetLeft || 0;
+          const y = vv.offsetTop || 0;
+
+          if (bg) {
+            bg.style.transform = `translate(${x}px, ${y}px) scale(${inv}) translateZ(0)`;
+          }
+        }
+
+        window.visualViewport?.addEventListener("resize", update);
+        window.visualViewport?.addEventListener("scroll", update);
+        window.addEventListener("resize", update);
+        update();
+      })();
+
+      const EVENT_NAME = "SCATERS – The Raptor Roadshow";
+      const TAGLINES = ["UK ROADSHOW 2026", "Unleash the Raptor"];
+      const POSITIONING = "UK big skate event + test ride the new board";
+
+      const BOARD_NAME = "The Raptor";
+      const CONSTRUCTION =
+        "7-ply maple + Carbon-X, Canadian Maple fused with Carbon Fiber layers";
+
+      const SPECS = {
+        Widths: ['8.0"', '8.25"', '8.5"'],
+        Trucks: "Scaters Hollow Kingpin (Ti)",
+        Wheels: "52mm / 101A (Street Formula)",
+        Bearings: "ABEC-9 Ceramics",
+      };
+
+      const PERFORMANCE_METERS = {
+        "Pop/Snap": "98%",
+        Durability: "95%",
+        Lightweight: "90%",
+      };
+
+      const STOPS = [
+        {
+          city: "Manchester",
+          date: "2026-04-05",
+          venue: "Projekts MCR Skatepark",
+          note: "Kickoff event",
+        },
+        {
+          city: "London",
+          date: "2026-04-10",
+          venue: "Southbank Centre",
+          note: "Big Launch / main event + DJ set",
+        },
+        {
+          city: "Bristol",
+          date: "2026-04-12",
+          venue: "Dean Lane Skatepark",
+          note: "Wrap party",
+        },
+      ];
+
+      const DAILY_AGENDA = [
+        ["10:00", "Registration & Warm-up", "Sign waiver, get pass"],
+        [
+          "12:00",
+          "Pro Demo: Team Scaters",
+          "Jaxon, Elena, Mike, Kaito, Chloe",
+        ],
+        ["16:00", "Test rides & pizza", "Free food for riders"],
+      ];
+
+      const PRICING = {
+        Spectating: "Free, no ticket needed",
+        "Test Rider":
+          "Free, includes 20 min track time + free sticker pack + contest entry, registration required",
+      };
+
+      const FAQ = {
+        helmet:
+          "Helmet is recommended. Limited loaner helmets are available first come, first served.",
+        age: "If you are under 16, a parent or guardian must be present to sign the waiver.",
+        weather:
+          "Manchester is covered, so it runs rain or shine. London and Bristol have contingency rain dates the following weekend.",
+        buy: "The Raptor is only available via partner local skate shops, no direct online sales.",
+        merch: "Each stop has a pop-up shop with limited edition roadshow items.",
+      };
+
+      const REGISTRATION_FIELDS = [
+        "Name",
+        "Email",
+        "Phone, 10-digit numeric",
+        "Choose stop, Manchester, London, Bristol",
+        "Choose type, Test Rider or Spectator",
+      ];
+
+      const REG_TEST_RIDER_EXTRAS = [
+        "Age verification",
+        "Parent or guardian info if under 16",
+        "Safety gear checkbox",
+        "Liability waiver checkbox",
+        "Optional skill level",
+      ];
+
+      const FORM_NOTE =
+        "Registration submits to a Google Apps Script endpoint, form POST.";
+
+      const KNOWLEDGE_BASE = {
+        event_overview: {
+          title: "Event overview",
+          tags: [
+            "event",
+            "roadshow",
+            "overview",
+            "scaters",
+            "raptor roadshow",
+            "uk roadshow 2026",
+            "unleash the raptor",
+          ],
+          content: [
+            "Name: " + EVENT_NAME,
+            "Taglines: " + TAGLINES.join(", "),
+            "Positioning: " + POSITIONING,
+            "Spectating is free. Test riding is free but requires registration for the waiver and contest entry.",
+          ],
+        },
+        schedule: {
+          title: "Schedule and tour stops",
+          tags: [
+            "schedule",
+            "dates",
+            "stops",
+            "tour",
+            "locations",
+            "venues",
+            "manchester",
+            "london",
+            "bristol",
+            "next stop",
+            "countdown",
+          ],
+          content: [
+            "Manchester — Apr 05, 2026 — Projekts MCR Skatepark — Kickoff event",
+            "London — Apr 10, 2026 — Southbank Centre — Big Launch / main event + DJ set",
+            "Bristol — Apr 12, 2026 — Dean Lane Skatepark — Wrap party",
+            "The page runs a countdown to the next upcoming stop.",
+          ],
+        },
+        agenda: {
+          title: "Daily agenda",
+          tags: [
+            "agenda",
+            "timetable",
+            "program",
+            "programme",
+            "what time",
+            "demo",
+            "pizza",
+            "test ride",
+          ],
+          content: [
+            "10:00 — Registration & Warm-up, sign waiver, get pass",
+            "12:00 — Pro Demo: Team Scaters, Jaxon, Elena, Mike, Kaito, Chloe",
+            "16:00 — Test rides & pizza, free food for riders",
+          ],
+        },
+        pricing: {
+          title: "Pricing and access",
+          tags: [
+            "price",
+            "pricing",
+            "free",
+            "ticket",
+            "cost",
+            "entry",
+            "spectator",
+            "test rider",
+          ],
+          content: [
+            "Spectating: " + PRICING.Spectating,
+            "Test Rider: " + PRICING["Test Rider"],
+            "Registration is required for test riding and contests, to sign the safety waiver.",
+          ],
+        },
+        registration: {
+          title: "Registration form and logic",
+          tags: [
+            "register",
+            "registration",
+            "sign up",
+            "signup",
+            "waiver",
+            "form",
+            "phone",
+            "google apps script",
+            "endpoint",
+          ],
+          content: [
+            "Registration form fields:",
+            ...REGISTRATION_FIELDS,
+            "If Test Rider, additional fields:",
+            ...REG_TEST_RIDER_EXTRAS,
+            FORM_NOTE,
+          ],
+        },
+        faq: {
+          title: "FAQ highlights",
+          tags: [
+            "faq",
+            "helmet",
+            "age",
+            "under 16",
+            "parent",
+            "guardian",
+            "rain",
+            "weather",
+            "buy",
+            "purchase",
+            "merch",
+            "shop",
+          ],
+          content: [
+            "Helmet: " + FAQ.helmet,
+            "Under 16: " + FAQ.age,
+            "Weather: " + FAQ.weather,
+            "Buying the board: " + FAQ.buy,
+            "Merch: " + FAQ.merch,
+          ],
+        },
+        raptor_overview: {
+          title: "The Raptor board overview",
+          tags: [
+            "raptor",
+            "board",
+            "deck",
+            "launch",
+            "carbon-x",
+            "carbonx",
+            "construction",
+            "pop",
+            "durability",
+            "concave",
+          ],
+          content: [
+            "Board name: " + BOARD_NAME,
+            "Construction: " + CONSTRUCTION,
+            "Key claim: Carbon-X Core replaces standard maple, with 30% more pop and double durability.",
+            "Feature highlight: Aerodynamic concave.",
+          ],
+        },
+        raptor_specs: {
+          title: "The Raptor specs",
+          tags: [
+            "specs",
+            "spec",
+            "width",
+            "sizes",
+            "trucks",
+            "wheels",
+            "bearings",
+            "abec",
+            "101a",
+            "52mm",
+          ],
+          content: [
+            "Widths: " + SPECS.Widths.join(", "),
+            "Trucks: " + SPECS.Trucks,
+            "Wheels: " + SPECS.Wheels,
+            "Bearings: " + SPECS.Bearings,
+          ],
+        },
+        performance_meters: {
+          title: "Performance meters",
+          tags: [
+            "performance",
+            "meters",
+            "pop",
+            "snap",
+            "durability",
+            "lightweight",
+            "98",
+            "95",
+            "90",
+          ],
+          content: [
+            "Pop/Snap: " + PERFORMANCE_METERS["Pop/Snap"],
+            "Durability: " + PERFORMANCE_METERS.Durability,
+            "Lightweight: " + PERFORMANCE_METERS.Lightweight,
+          ],
+        },
+        team: {
+          title: "Team Scaters",
+          tags: ["team", "pros", "skaters", "jaxon", "elena", "mike", "kaito", "chloe"],
+          content: [
+            "Jaxon Smith (Manchester)",
+            "Elena R. (London)",
+            "Mike Lee (Bristol)",
+            "Kaito T. (Tokyo/London)",
+            "Chloe D. (Brighton)",
+          ],
+        },
+      };
+
+      class Intent {
+        constructor(name, examples, keywords, handler) {
+          this.name = name;
+          this.examples = examples;
+          this.keywords = keywords;
+          this.handler = handler;
+        }
+      }
+
+      const INTENTS = [
+        new Intent(
+          "help",
+          ["help", "menu", "what can you do", "topics"],
+          ["help", "menu", "topics", "what can you do"],
+          "handle_help"
+        ),
+        new Intent(
+          "about_event",
+          ["what is this event", "tell me about the roadshow"],
+          ["event", "overview", "roadshow", "scaters"],
+          "handle_event_overview"
+        ),
+        new Intent(
+          "schedule",
+          ["schedule", "tour stops", "next stop"],
+          [
+            "schedule",
+            "stops",
+            "tour",
+            "dates",
+            "venues",
+            "next stop",
+            "manchester",
+            "london",
+            "bristol",
+          ],
+          "handle_schedule"
+        ),
+        new Intent(
+          "agenda",
+          ["daily agenda", "what time is the demo", "timetable"],
+          ["agenda", "timetable", "what time", "demo", "registration", "pizza", "test rides"],
+          "handle_agenda"
+        ),
+        new Intent(
+          "pricing",
+          ["is it free", "ticket price", "how much does it cost"],
+          ["free", "price", "pricing", "ticket", "cost", "entry"],
+          "handle_pricing"
+        ),
+        new Intent(
+          "registration",
+          ["how do I register", "sign up", "waiver"],
+          ["register", "registration", "sign up", "signup", "waiver", "form", "phone"],
+          "handle_registration"
+        ),
+        new Intent(
+          "faq",
+          ["faq", "helmet rules", "rain plan"],
+          ["faq", "helmet", "under 16", "parent", "guardian", "weather", "rain", "buy", "merch"],
+          "handle_faq"
+        ),
+        new Intent(
+          "raptor_overview",
+          ["tell me about the raptor", "new board launch"],
+          ["raptor", "board", "launch", "carbon-x", "construction", "pop", "durability"],
+          "handle_raptor_overview"
+        ),
+        new Intent(
+          "raptor_specs",
+          ["raptor specs", "what sizes", "board width options"],
+          ["specs", "width", "sizes", "8.0", "8.25", "8.5", "52mm", "101a", "abec-9"],
+          "handle_raptor_specs"
+        ),
+        new Intent(
+          "performance_meters",
+          ["performance meters", "durability meter"],
+          ["meters", "performance", "durability", "lightweight", "98", "95", "90"],
+          "handle_performance_meters"
+        ),
+        new Intent(
+          "team",
+          ["who are the pros", "team scaters"],
+          ["team", "pros", "jaxon", "elena", "mike", "kaito", "chloe"],
+          "handle_team"
+        ),
+        new Intent(
+          "plan_visit_flow",
+          ["plan my visit", "help me plan"],
+          ["plan", "visit", "attend", "test ride", "manchester", "london", "bristol"],
+          "start_flow_plan_visit"
+        ),
+        new Intent(
+          "compare_widths_flow",
+          ["compare widths", "which width should I choose"],
+          ["compare", "width", "recommend width", "8.0", "8.25", "8.5"],
+          "start_flow_compare_widths"
+        ),
+        new Intent(
+          "search_kb",
+          ["search rain", "find merch"],
+          ["search", "find", "lookup", "query"],
+          "handle_search_kb"
+        ),
+      ];
+
+      const chatBody = document.getElementById("chatBody");
+      const composer = document.getElementById("composer");
+      const sendBtn = document.getElementById("sendBtn");
+      const quickReplies = document.getElementById("quickReplies");
+      const scrollLatestBtn = document.getElementById("scrollLatestBtn");
+
+      function normalize(text) {
+        return String(text || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ");
+      }
+
+      function tokenize(text) {
+        const cleaned = String(text || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9" ]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        return cleaned ? cleaned.split(" ") : [];
+      }
+
+      function similarity(a, b) {
+        a = normalize(a);
+        b = normalize(b);
+        if (!a && !b) return 1;
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+
+        function bigrams(s) {
+          const out = [];
+          for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2));
+          return out;
+        }
+
+        const A = bigrams(a);
+        const B = bigrams(b);
+        if (!A.length || !B.length) return 0;
+
+        const bag = new Map();
+        for (const x of B) bag.set(x, (bag.get(x) || 0) + 1);
+
+        let inter = 0;
+        for (const x of A) {
+          const c = bag.get(x) || 0;
+          if (c > 0) {
+            inter++;
+            bag.set(x, c - 1);
+          }
+        }
+        return (2 * inter) / (A.length + B.length);
+      }
+
+      function bestFuzzyMatch(query, choices) {
+        const q = normalize(query);
+        let bestChoice = null;
+        let bestScore = 0;
+        for (const c of choices) {
+          const s = similarity(q, normalize(c));
+          if (s > bestScore) {
+            bestScore = s;
+            bestChoice = c;
+          }
+        }
+        return [bestChoice, bestScore];
+      }
+
+      function safeInt(text, fallback = null) {
+        const digits = String(text || "").replace(/\D+/g, "");
+        if (!digits) return fallback;
+        const n = parseInt(digits, 10);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
+      function fmtDate(iso) {
+        const d = new Date(iso + "T00:00:00");
+        return d.toLocaleDateString(undefined, {
+          month: "short",
+          day: "2-digit",
+          year: "numeric",
+        });
+      }
+
+      function parseISO(iso) {
+        return new Date(iso + "T00:00:00");
+      }
+
+      function daysBetween(a, b) {
+        const ms = 24 * 60 * 60 * 1000;
+        const A = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+        const B = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+        return Math.round((B - A) / ms);
+      }
+
+      function nowStamp() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+
+      function scrollToLatest() {
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }
+
+      function isNearBottom(px = 140) {
+        return (
+          chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight < px
+        );
+      }
+
+      function stopAttention() {
+        scrollLatestBtn.classList.remove("attention");
+      }
+
+      function triggerAttention() {
+        if (!scrollLatestBtn.classList.contains("show")) return;
+        scrollLatestBtn.classList.remove("attention");
+        void scrollLatestBtn.offsetWidth;
+        scrollLatestBtn.classList.add("attention");
+      }
+
+      function shouldShowScrollLatest() {
+        const nearBottom = isNearBottom(140);
+        scrollLatestBtn.classList.toggle("show", !nearBottom);
+        if (nearBottom) stopAttention();
+      }
+
+      chatBody.addEventListener("scroll", () => {
+        shouldShowScrollLatest();
+        if (isNearBottom(140)) stopAttention();
+      });
+
+      scrollLatestBtn.addEventListener("click", () => {
+        scrollToLatest();
+        stopAttention();
+        shouldShowScrollLatest();
+      });
+
+      function shouldBreakLongTokens(text) {
+        const tokens = String(text || "").split(/\s+/).filter(Boolean);
+        return tokens.some((t) => t.length >= 28);
+      }
+
+      function addMessage(sender, text) {
+        const row = document.createElement("div");
+        row.className = "msgRow " + (sender === "user" ? "user" : "assistant");
+
+        const bubble = document.createElement("div");
+        bubble.className =
+          "bubble" + (shouldBreakLongTokens(text) ? " breakLongTokens" : "");
+        bubble.textContent = String(text);
+
+        const meta = document.createElement("div");
+        meta.className = "metaLine";
+        meta.textContent = nowStamp();
+
+        const wrap = document.createElement("div");
+        wrap.appendChild(bubble);
+        wrap.appendChild(meta);
+
+        row.appendChild(wrap);
+        chatBody.appendChild(row);
+
+        if (!isNearBottom(200)) {
+          shouldShowScrollLatest();
+          triggerAttention();
+        } else {
+          scrollToLatest();
+          shouldShowScrollLatest();
+        }
+        return row;
+      }
+
+      function addTypingBubble() {
+        const row = document.createElement("div");
+        row.className = "msgRow assistant";
+        row.dataset.typing = "1";
+
+        const wrap = document.createElement("div");
+        const bubble = document.createElement("div");
+        bubble.className = "typingWrap";
+
+        const dots = document.createElement("div");
+        dots.className = "typingDots";
+        dots.innerHTML =
+          '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+
+        bubble.appendChild(dots);
+        wrap.appendChild(bubble);
+        row.appendChild(wrap);
+        chatBody.appendChild(row);
+
+        if (!isNearBottom(200)) {
+          shouldShowScrollLatest();
+          triggerAttention();
+        } else {
+          scrollToLatest();
+          shouldShowScrollLatest();
+        }
+        return row;
+      }
+
+      function removeTypingBubble() {
+        const el = chatBody.querySelector('[data-typing="1"]');
+        if (el) el.remove();
+      }
+
+      function setQuickReplies(items) {
+        quickReplies.innerHTML = "";
+        items.forEach((label) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill";
+          btn.textContent = label;
+          btn.addEventListener("click", () => sendUser(label));
+          quickReplies.appendChild(btn);
+        });
+      }
+
+      function addBullets(lines) {
+        return lines.map((x) => "• " + x).join("\n");
+      }
+
+      const ctx = {
+        user_name: null,
+        preferred_city: null,
+        role: null,
+        age: null,
+        skill_level: null,
+        last_topic: null,
+        flow: null,
+        flow_state: {},
+      };
+
+      function say(text) {
+        addMessage("assistant", text);
+      }
+
+      function showTopic(tid) {
+        const item = KNOWLEDGE_BASE[tid];
+        if (!item) {
+          say("I did not find that topic.");
+          return;
+        }
+        ctx.last_topic = tid;
+        say(String(item.title || ""));
+        if (Array.isArray(item.content) && item.content.length) {
+          say(addBullets(item.content));
+        }
+      }
+
+      function searchKB(query, limit = 5) {
+        const q = normalize(query);
+        const qTokens = new Set(tokenize(q));
+        const results = [];
+
+        for (const [tid, item] of Object.entries(KNOWLEDGE_BASE)) {
+          const title = normalize(item.title || "");
+          const tags = (item.tags || []).map((t) => normalize(t));
+          const contentText = (item.content || []).join(" ").toLowerCase();
+
+          let score = 0;
+          score += 0.7 * similarity(q, title);
+
+          if (tags.length) {
+            let bestTag = 0;
+            for (const t of tags) bestTag = Math.max(bestTag, similarity(q, t));
+            score += 0.9 * bestTag;
+          }
+
+          if (qTokens.size) {
+            const bag = new Set(
+              tokenize(title + " " + tags.join(" ") + " " + contentText)
+            );
+            let overlap = 0;
+            for (const t of qTokens) if (bag.has(t)) overlap++;
+            overlap = overlap / Math.max(1, qTokens.size);
+            score += 1.0 * overlap;
+          }
+
+          results.push([tid, score]);
+        }
+
+        results.sort((a, b) => b[1] - a[1]);
+        return results.slice(0, limit);
+      }
+
+      function findStop(city) {
+        const c = normalize(city);
+        for (const s of STOPS) {
+          if (normalize(s.city) === c) return s;
+        }
+        return null;
+      }
+
+      function formatStop(stop) {
+        return `${stop.city} — ${fmtDate(stop.date)} @ ${stop.venue} (${stop.note})`;
+      }
+
+      function nextStop() {
+        const today = new Date();
+        const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const upcoming = STOPS
+          .map((s) => ({ ...s, _d: parseISO(s.date) }))
+          .filter((s) => s._d >= base)
+          .sort((a, b) => a._d - b._d);
+        return upcoming.length ? upcoming[0] : null;
+      }
+
+      function scoreIntent(userText, intent) {
+        const u = normalize(userText);
+        let score = 0;
+
+        for (const kw of intent.keywords) {
+          if (u.includes(normalize(kw))) score += 1.0;
+        }
+
+        for (const ex of intent.examples) {
+          score += 0.9 * similarity(u, normalize(ex));
+        }
+
+        const uTokens = new Set(tokenize(u));
+        const iTokens = new Set(tokenize(intent.keywords.concat(intent.examples).join(" ")));
+
+        if (uTokens.size && iTokens.size) {
+          let overlap = 0;
+          for (const t of uTokens) if (iTokens.has(t)) overlap++;
+          overlap = overlap / Math.max(1, uTokens.size);
+          score += 1.2 * overlap;
+        }
+
+        return score;
+      }
+
+      function detectIntent(userText) {
+        const scored = INTENTS.map((it) => [it, scoreIntent(userText, it)]);
+        scored.sort((a, b) => b[1] - a[1]);
+
+        const top = scored.length ? scored[0] : [null, 0];
+        return top[0] && top[1] >= 1.2 ? top[0] : null;
+      }
+
+      function handle_help() {
+        say("You can ask about these topics:");
+        const topics = [
+          "schedule (dates, stops, venues, next stop)",
+          "agenda (times: registration, pro demo, test rides)",
+          "pricing (free entry and test ride details)",
+          "registration (waiver and form requirements)",
+          "faq (helmet, under 16, weather, buying the board, merch)",
+          "raptor (board launch, Carbon-X Core, construction)",
+          "specs (widths, trucks, wheels, bearings)",
+          "meters (pop, durability, lightweight ratings)",
+          "team (pro skaters list)",
+          "plan visit (interactive planning)",
+        ];
+        say(addBullets(topics));
+
+        say("Example questions:");
+        const examples = [
+          "What is the schedule",
+          "What is the next stop",
+          "London venue and date",
+          "What time is the pro demo",
+          "Is test riding free",
+          "Do I need a waiver",
+          "Helmet rules",
+          "What happens if it rains in Bristol",
+          "Tell me about The Raptor board",
+          "What is Carbon-X Core",
+          "Show Raptor specs",
+          "What widths are available",
+          "Who are the pros",
+          "Where can I buy the board",
+          "Tell me about merch",
+          "Plan visit for Manchester as a test rider",
+        ];
+        say(addBullets(examples));
+        say("Tip: You can type search <keywords> to find info fast.");
+
+        setQuickReplies([
+          "schedule",
+          "next stop",
+          "agenda",
+          "pricing",
+          "registration",
+          "faq",
+          "raptor",
+          "specs",
+          "meters",
+          "team",
+          "plan visit",
+          "compare widths",
+        ]);
+      }
+
+      function handle_event_overview() {
+        showTopic("event_overview");
+        setQuickReplies(["schedule", "pricing", "raptor"]);
+      }
+
+      function handle_schedule(userText) {
+        const u = normalize(userText);
+        for (const city of ["manchester", "london", "bristol"]) {
+          if (u.includes(city)) {
+            const stop = findStop(city);
+            if (stop) {
+              ctx.preferred_city = stop.city;
+              say("Stop details:");
+              say(formatStop(stop));
+              say("If you want the daily agenda, type agenda.");
+              setQuickReplies(["agenda", "pricing", "faq weather"]);
+              return;
+            }
+          }
+        }
+
+        showTopic("schedule");
+        const nxt = nextStop();
+        if (nxt) {
+          const today = new Date();
+          const remain = daysBetween(today, parseISO(nxt.date));
+          const when = remain === 0 ? "today" : "in " + remain + " day(s)";
+          say(
+            "Next upcoming stop: " +
+              nxt.city +
+              " on " +
+              fmtDate(nxt.date) +
+              ", " +
+              when +
+              "."
+          );
+        } else {
+          say("There is no upcoming stop based on the current date.");
+        }
+        setQuickReplies(["next stop", "agenda", "pricing", "plan visit"]);
+      }
+
+      function handle_agenda() {
+        showTopic("agenda");
+        setQuickReplies(["schedule", "team", "pricing"]);
+      }
+
+      function handle_pricing() {
+        showTopic("pricing");
+        setQuickReplies(["registration", "faq", "plan visit"]);
+      }
+
+      function handle_registration() {
+        showTopic("registration");
+        say("If you want a guided checklist, type: plan visit");
+        setQuickReplies(["plan visit", "faq under 16", "faq helmet"]);
+      }
+
+      function handle_faq(userText) {
+        const u = normalize(userText);
+
+        if (u.includes("helmet")) {
+          say(FAQ.helmet);
+          setQuickReplies(["registration", "pricing"]);
+          return;
+        }
+        if (
+          u.includes("under 16") ||
+          u.includes("parent") ||
+          u.includes("guardian") ||
+          u.includes("age")
+        ) {
+          say(FAQ.age);
+          setQuickReplies(["registration", "pricing"]);
+          return;
+        }
+        if (u.includes("weather") || u.includes("rain") || u.includes("contingency")) {
+          say(FAQ.weather);
+          setQuickReplies(["schedule", "next stop"]);
+          return;
+        }
+        if (
+          u.includes("buy") ||
+          u.includes("purchase") ||
+          u.includes("shop") ||
+          u.includes("online")
+        ) {
+          say(FAQ.buy);
+          setQuickReplies(["raptor", "specs"]);
+          return;
+        }
+        if (u.includes("merch") || u.includes("pop-up") || u.includes("popup") || u.includes("limited")) {
+          say(FAQ.merch);
+          setQuickReplies(["schedule", "agenda"]);
+          return;
+        }
+
+        showTopic("faq");
+        setQuickReplies(["faq helmet", "faq weather", "buy the board", "merch"]);
+      }
+
+      function handle_raptor_overview() {
+        showTopic("raptor_overview");
+        say("If you want full specs, type specs. If you want performance meters, type meters.");
+        setQuickReplies(["specs", "meters", "compare widths"]);
+      }
+
+      function handle_raptor_specs(userText) {
+        const u = normalize(userText);
+        if (
+          u.includes("width") ||
+          u.includes("sizes") ||
+          u.includes("8.0") ||
+          u.includes("8.25") ||
+          u.includes("8.5")
+        ) {
+          say("Width options shown: " + SPECS.Widths.join(", "));
+          say("If you want a width recommendation, type compare widths.");
+          setQuickReplies(["compare widths", "meters", "buy the board"]);
+          return;
+        }
+        showTopic("raptor_specs");
+        setQuickReplies(["compare widths", "meters", "buy the board"]);
+      }
+
+      function handle_performance_meters() {
+        showTopic("performance_meters");
+        setQuickReplies(["raptor", "specs"]);
+      }
+
+      function handle_team() {
+        showTopic("team");
+        setQuickReplies(["agenda", "schedule"]);
+      }
+
+      function handle_search_kb(userText) {
+        const u = normalize(userText);
+        const query = u.replace(/^(search|find|lookup|look up|query)\s+/i, "").trim();
+
+        if (!query) {
+          say("Type search followed by keywords. Example: search rain contingency");
+          setQuickReplies(["search rain", "search merch", "search carbon-x"]);
+          return;
+        }
+
+        const results = searchKB(query, 5);
+        say("Top matches for: " + query);
+        for (const [tid, sc] of results) {
+          const title = KNOWLEDGE_BASE[tid].title;
+          say("- " + title + " (topic: " + tid + ", score: " + sc.toFixed(2) + ")");
+        }
+
+        if (results.length) {
+          say("Showing the best match:");
+          showTopic(results[0][0]);
+        }
+        setQuickReplies(["help", "schedule", "agenda", "pricing", "registration", "raptor"]);
+      }
+
+      function start_flow_plan_visit(userText) {
+        ctx.flow = "plan_visit";
+        ctx.flow_state = { step: 1 };
+        say("I will help you plan your visit.");
+
+        const u = normalize(userText);
+        for (const city of ["manchester", "london", "bristol"]) {
+          if (u.includes(city)) {
+            ctx.preferred_city = city.charAt(0).toUpperCase() + city.slice(1);
+            ctx.flow_state.step = 2;
+            break;
+          }
+        }
+
+        prompt_plan_visit();
+        setQuickReplies(["Manchester", "London", "Bristol"]);
+      }
+
+      function prompt_plan_visit() {
+        const step = ctx.flow_state.step || 1;
+        if (step === 1) {
+          say("Which stop do you want, Manchester, London, or Bristol");
+        } else if (step === 2) {
+          const city = ctx.preferred_city || "that stop";
+          say("Great. Are you going as a spectator or a test rider at " + city);
+          setQuickReplies(["Spectator", "Test rider"]);
+        } else if (step === 3) {
+          say("What is your age in years, number only");
+          setQuickReplies(["15", "18", "22"]);
+        } else if (step === 4) {
+          say("Optional: What is your skill level, beginner, intermediate, or advanced. You can type skip");
+          setQuickReplies(["Beginner", "Intermediate", "Advanced", "Skip"]);
+        } else {
+          finish_plan_visit();
+        }
+      }
+
+      function handle_plan_visit_flow_turn(userText) {
+        const step = ctx.flow_state.step || 1;
+        const u = normalize(userText);
+
+        if (step === 1) {
+          const [choice, score] = bestFuzzyMatch(u, ["manchester", "london", "bristol"]);
+          if (choice && score >= 0.72) {
+            ctx.preferred_city = choice.charAt(0).toUpperCase() + choice.slice(1);
+            ctx.flow_state.step = 2;
+            prompt_plan_visit();
+          } else {
+            say("Please type Manchester, London, or Bristol.");
+          }
+          return;
+        }
+
+        if (step === 2) {
+          if (u.includes("test") || u.includes("rider")) {
+            ctx.role = "test rider";
+            ctx.flow_state.step = 3;
+            prompt_plan_visit();
+            return;
+          }
+
+          if (
+            u.includes("spectator") ||
+            u.includes("watch") ||
+            u.includes("spectate") ||
+            u.includes("audience")
+          ) {
+            ctx.role = "spectator";
+            ctx.flow_state.step = 99;
+            finish_plan_visit();
+            return;
+          }
+
+          const [choice, score] = bestFuzzyMatch(u, ["spectator", "test rider"]);
+          if (choice && score >= 0.65) {
+            ctx.role = choice;
+            if (choice === "test rider") {
+              ctx.flow_state.step = 3;
+              prompt_plan_visit();
+            } else {
+              ctx.flow_state.step = 99;
+              finish_plan_visit();
+            }
+          } else {
+            say("Please answer spectator or test rider.");
+          }
+          return;
+        }
+
+        if (step === 3) {
+          const age = safeInt(u, null);
+          if (age === null) {
+            say("Please type your age as a number, for example 15 or 22.");
+            return;
+          }
+          ctx.age = age;
+          ctx.flow_state.step = 4;
+          prompt_plan_visit();
+          return;
+        }
+
+        if (step === 4) {
+          if (["skip", "no", "none", "na", "n/a"].includes(u)) {
+            ctx.skill_level = null;
+          } else {
+            const [choice, score] = bestFuzzyMatch(u, ["beginner", "intermediate", "advanced"]);
+            ctx.skill_level = choice && score >= 0.62 ? choice : userText.trim();
+          }
+          ctx.flow_state.step = 99;
+          finish_plan_visit();
+          return;
+        }
+
+        finish_plan_visit();
+      }
+
+      function finish_plan_visit() {
+        const city = ctx.preferred_city || "a stop";
+        const role = ctx.role || "spectator";
+
+        say("Here is your plan summary:");
+        say("- Stop: " + city + "\n- Role: " + role);
+
+        const stop = findStop(city);
+        if (stop) {
+          say("Stop details:");
+          say(formatStop(stop));
+        }
+
+        say("Daily agenda:");
+        say(addBullets(DAILY_AGENDA.map(([t, title, detail]) => `${t} — ${title} (${detail})`)));
+
+        say("Access and pricing:");
+        say(addBullets(["Spectating: " + PRICING.Spectating, "Test Rider: " + PRICING["Test Rider"]]));
+
+        if (role === "test rider") {
+          if (ctx.age !== null && ctx.age < 16) {
+            say("Age rule: Since you are under 16, a parent or guardian must be present to sign the waiver.");
+          } else {
+            say("Waiver note: Registration is required for test riding and contests.");
+          }
+          say("Registration checklist:");
+          say(addBullets(REGISTRATION_FIELDS.concat(REG_TEST_RIDER_EXTRAS)));
+        } else {
+          say("You can spectate without a ticket. If you want to test ride later, ask about registration.");
+        }
+
+        ctx.flow = null;
+        ctx.flow_state = {};
+        say("If you want The Raptor details next, type: raptor, specs, or meters");
+        setQuickReplies(["raptor", "specs", "meters", "schedule"]);
+      }
+
+      function start_flow_compare_widths(userText) {
+        ctx.flow = "compare_widths";
+        ctx.flow_state = { step: 1 };
+        say("I can help choose a width.");
+
+        const u = normalize(userText);
+        if (["street", "park", "bowl", "ramp", "mixed"].some((x) => u.includes(x))) {
+          ctx.flow_state.style = u;
+          finish_compare_widths();
+        } else {
+          say("What do you skate most, street, park, bowl, ramp, or mixed");
+          setQuickReplies(["Street", "Park", "Bowl", "Ramp", "Mixed"]);
+        }
+      }
+
+      function handle_compare_widths_flow_turn(userText) {
+        ctx.flow_state.style = normalize(userText);
+        finish_compare_widths();
+      }
+
+      function finish_compare_widths() {
+        const style = normalize(ctx.flow_state.style || "");
+
+        say("Width options shown: " + SPECS.Widths.join(", "));
+        say(
+          '8.0" → nimble for street and technical tricks\n' +
+            '8.25" → balanced all-rounder\n' +
+            '8.5" → more stability for ramps and bowls'
+        );
+
+        let rec;
+        let reason;
+
+        if (style.includes("street")) {
+          rec = '8.0" or 8.25"';
+          reason = "Street and technical skating often benefits from a quicker feel.";
+        } else if (style.includes("park") || style.includes("bowl") || style.includes("ramp")) {
+          rec = '8.25" or 8.5"';
+          reason = "Transitions and landings often benefit from more stability.";
+        } else {
+          rec = '8.25"';
+          reason = "Mixed skating is usually best with a versatile middle width.";
+        }
+
+        say("My suggestion: " + rec);
+        say("Reason: " + reason);
+
+        ctx.flow = null;
+        ctx.flow_state = {};
+        say("If you want specs for wheels, trucks, and bearings, type: specs");
+        setQuickReplies(["specs", "meters", "raptor"]);
+      }
+
+      function suggest_next() {
+        say("I did not fully understand that. Try one of these:");
+        say(
+          addBullets([
+            "schedule",
+            "next stop",
+            "agenda",
+            "pricing",
+            "registration",
+            "faq helmet",
+            "raptor",
+            "specs",
+            "meters",
+            "team",
+            "plan visit",
+            "search carbon-x",
+          ])
+        );
+        setQuickReplies(["help", "schedule", "agenda", "pricing", "registration", "raptor"]);
+      }
+
+      function route(userText) {
+        const raw = String(userText || "").trim();
+        if (!raw) {
+          say("Type help to see topics.");
+          setQuickReplies(["help", "schedule", "agenda"]);
+          return;
+        }
+
+        const u = normalize(raw);
+
+        if (u === "exit" || u === "quit" || u === "bye" || u === "goodbye") {
+          say("Bye. See you at the roadshow.");
+          setQuickReplies(["help", "schedule", "raptor"]);
+          return;
+        }
+
+        if (ctx.flow === "plan_visit") {
+          handle_plan_visit_flow_turn(raw);
+          return;
+        }
+
+        if (ctx.flow === "compare_widths") {
+          handle_compare_widths_flow_turn(raw);
+          return;
+        }
+
+        if (KNOWLEDGE_BASE[u]) {
+          showTopic(u);
+          return;
+        }
+
+        if (u === "help" || u === "menu") {
+          handle_help();
+          return;
+        }
+
+        if (u.startsWith("search ") || u.startsWith("find ") || u.startsWith("lookup ")) {
+          handle_search_kb(raw);
+          return;
+        }
+
+        if (u === "next stop") {
+          handle_schedule("next stop");
+          return;
+        }
+
+        if (u === "plan visit" || u === "plan my visit" || u === "visit plan") {
+          start_flow_plan_visit(raw);
+          return;
+        }
+
+        if (
+          u === "compare widths" ||
+          u === "width recommendation" ||
+          u === "recommend width" ||
+          u === "choose width"
+        ) {
+          start_flow_compare_widths(raw);
+          return;
+        }
+
+        const intent = detectIntent(raw);
+        if (!intent) {
+          const best = searchKB(raw, 1);
+          if (best.length && best[0][1] >= 1.25) {
+            showTopic(best[0][0]);
+            return;
+          }
+          suggest_next();
+          return;
+        }
+
+        const handlers = {
+          handle_help,
+          handle_event_overview,
+          handle_schedule,
+          handle_agenda,
+          handle_pricing,
+          handle_registration,
+          handle_faq,
+          handle_raptor_overview,
+          handle_raptor_specs,
+          handle_performance_meters,
+          handle_team,
+          start_flow_plan_visit,
+          start_flow_compare_widths,
+          handle_search_kb,
+        };
+
+        const fn = handlers[intent.handler];
+        if (!fn) {
+          suggest_next();
+          return;
+        }
+        fn(raw);
+      }
+
+      function autoResize() {
+        composer.style.height = "auto";
+        composer.style.height = Math.min(140, composer.scrollHeight) + "px";
+      }
+
+      composer.addEventListener("input", autoResize);
+
+      composer.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          send();
+        }
+      });
+
+      composer.addEventListener("focus", () => {
+        setTimeout(() => {
+          scrollToLatest();
+          shouldShowScrollLatest();
+        }, 120);
+      });
+
+      let isReplying = false;
+
+      function sendUser(text) {
+        if (isReplying) return;
+
+        addMessage("user", text);
+
+        isReplying = true;
+        addTypingBubble();
+
+        setTimeout(() => {
+          removeTypingBubble();
+          route(text);
+          isReplying = false;
+        }, 1500);
+      }
+
+      function send() {
+        const text = composer.value.trim();
+        if (!text) return;
+        composer.value = "";
+        autoResize();
+        sendUser(text);
+      }
+
+      sendBtn.addEventListener("click", send);
+      document.getElementById("helpBtn").addEventListener("click", () => sendUser("help"));
+      document.getElementById("resetChatBtn").addEventListener("click", resetChat);
+
+      function greet() {
+        say("Welcome to " + EVENT_NAME + " assistant");
+        say("Type help to see topics, or ask a question like next stop or raptor specs.");
+        setQuickReplies([
+          "help",
+          "next stop",
+          "agenda",
+          "pricing",
+          "registration",
+          "raptor",
+          "compare widths",
+          "plan visit",
+        ]);
+      }
+
+      function resetChat() {
+        chatBody.innerHTML = "";
+
+        const divider = document.createElement("div");
+        divider.className = "dayDivider";
+        divider.textContent = "Today";
+        chatBody.appendChild(divider);
+
+        removeTypingBubble();
+        isReplying = false;
+
+        ctx.user_name = null;
+        ctx.preferred_city = null;
+        ctx.role = null;
+        ctx.age = null;
+        ctx.skill_level = null;
+        ctx.last_topic = null;
+        ctx.flow = null;
+        ctx.flow_state = {};
+
+        greet();
+        scrollToLatest();
+        shouldShowScrollLatest();
+      }
+
+      resetChat();
+    </script>
+  </body>
+</html>
