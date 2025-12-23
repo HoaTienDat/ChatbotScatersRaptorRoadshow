@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>SCATERS – The Raptor Roadshow | Messenger Assistant</title>
+    <title>SCATERS – The Raptor Roadshow | Virtual Assistant</title> 
     <meta
       name="description"
-      content="Messenger-style event assistant for SCATERS – The Raptor Roadshow (UK ROADSHOW 2026)."
+      content="Event assistant for SCATERS – The Raptor Roadshow (UK ROADSHOW 2026)." 
     />
 
     <link
@@ -1789,25 +1789,25 @@
 
       function handle_search_kb(userText) {
         const u = normalize(userText);
-        const query = u.replace(/^(search|find|lookup|look up|query)\s+/i, "").trim();
+
+        const query = u
+          .replace(/^(search|find|lookup|look up|query)\s+/i, "")
+          .trim();
 
         if (!query) {
           say("Type search followed by keywords. Example: search rain contingency");
-          setQuickReplies(["search rain", "search merch", "search carbon-x"]);
+          setQuickReplies(["search rain contingency", "search merch", "search carbon-x"]);
           return;
         }
 
         const results = searchKB(query, 5);
-        say("Top matches for: " + query);
-        for (const [tid, sc] of results) {
-          const title = KNOWLEDGE_BASE[tid].title;
-          say("- " + title + " (topic: " + tid + ", score: " + sc.toFixed(2) + ")");
+        if (!results.length) {
+          say("I did not find a good match. Try different keywords.");
+          setQuickReplies(["help", "schedule", "agenda", "pricing", "registration", "raptor"]);
+          return;
         }
 
-        if (results.length) {
-          say("Showing the best match:");
-          showTopic(results[0][0]);
-        }
+        showTopic(results[0][0]);
         setQuickReplies(["help", "schedule", "agenda", "pricing", "registration", "raptor"]);
       }
 
@@ -2038,6 +2038,16 @@
         setQuickReplies(["help", "schedule", "agenda", "pricing", "registration", "raptor"]);
       }
 
+      function parseCommand(userText) {
+        let raw = String(userText || "").trim();
+        raw = raw.replace(/^[:\/!]+/, "").trim();
+        if (!raw) return ["", ""];
+        const parts = raw.split(" ", 2);
+        const cmd = normalize(parts[0]);
+        const arg = parts.length > 1 ? String(parts[1]).trim() : "";
+        return [cmd, arg];
+      }
+
       function route(userText) {
         const raw = String(userText || "").trim();
         if (!raw) {
@@ -2069,13 +2079,18 @@
           return;
         }
 
-        if (u === "help" || u === "menu") {
+        const [cmd, arg] = parseCommand(raw);
+
+        if (cmd === "help" || cmd === "menu") {
           handle_help();
           return;
         }
 
-        if (u.startsWith("search ") || u.startsWith("find ") || u.startsWith("lookup ")) {
-          handle_search_kb(raw);
+        if (cmd === "search" || cmd === "find" || cmd === "lookup") {
+          const query =
+            arg ||
+            raw.replace(/^(search|find|lookup)\s*/i, "").trim();
+          handle_search_kb("search " + query);
           return;
         }
 
